@@ -7,7 +7,8 @@
 ```
 .
 ├── skills/          # Skill 定義，每個 skill 一個資料夾，內含 SKILL.md
-│   ├── freeway-cms/
+│   ├── deprecated/          # 已棄用的 skill，保留紀錄，不再維護
+│   │   └── freeway-cms/
 │   ├── git-commit/
 │   ├── make-mockup-harness/ # 內含 agents/：該 skill 專用的兩個 subagent（以 scripts/install.sh 安裝）
 │   ├── make-storyboard/
@@ -23,7 +24,6 @@
 
 | Skill | 說明 |
 | --- | --- |
-| [freeway-cms](skills/freeway-cms/) | 查詢國道 1／2／3／5 號的即時路況訊息（高公局 CMS 看板的壅塞、事故、施工等文字）：可查指定路段或交流道，也可依定位與行進方向回答「我前面有沒有塞車」 |
 | [git-commit](skills/git-commit/) | 依 Angular 格式與繁體中文規範整理變更並建立 git commit |
 | [make-mockup-harness](skills/make-mockup-harness/) | 以 orchestrator 帶 SA 從需求走到可互動 Mockup：Story Board → Design Brief → 互動 mockup（artifact）→ 凍結版本 → 一致性檢核 → 升版，可選打包中性的開發交接包 |
 | [make-storyboard](skills/make-storyboard/) | 以主任 SA 視角帶 junior SA 釐清需求，產出可直接轉成互動 Mockup 的 Story Board，支援依回饋升版 |
@@ -32,6 +32,14 @@
 | [sdd-harness](skills/sdd-harness/) | 以 GitHub spec-kit 執行 SDD 全流程的 orchestrator：init → 憲章 → 規格 → 釐清 → 計畫 → 任務 → 一致性分析 → 實作，六個獨立 subagent 把關、每階段 commit、可續跑 |
 | [shallow-to-deep](skills/shallow-to-deep/) | 由淺入深的圖解指引：同主題先產白話大圖版、再產工程師分層版，合併成一份 HTML artifact |
 | [tech-mentor](skills/tech-mentor/) | 以資深工程師帶 junior 的視角，將技術主題整理成由概念到細節的分層 HTML 教學頁 |
+
+### 已棄用
+
+放在 `skills/deprecated/`，保留紀錄，不再維護。
+
+| Skill | 說明 | 棄用原因 |
+| --- | --- | --- |
+| [freeway-cms](skills/deprecated/freeway-cms/) | 查詢國道 1／2／3／5 號的即時路況訊息（高公局 CMS 看板文字） | 高公局資料來源拒絕國外與雲端主機的連線，與預期的使用情境（手機 Claude App，skill 在雲端執行）衝突。後續改以 Web 前端應用實作，不在本 repo 範圍 |
 
 ## 使用範例
 
