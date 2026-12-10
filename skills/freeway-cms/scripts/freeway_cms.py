@@ -461,7 +461,16 @@ def build_events(msgs: list[dict]) -> list[dict]:
     return merged
 
 
-def fmt_event(ev: dict, **extra) -> dict:
+def near_places(table: dict[str, float], km_from: float, km_to: float) -> str | None:
+    """里程對應的最近交流道名稱：「內湖–圓山」，起迄同一處時只給一個。"""
+    names = {n: k for n, k in table.items() if not re.search(r"轉接道|高架", n)}
+    if not names:
+        return None
+    a, b = (min(names, key=lambda n: abs(names[n] - k)) for k in (km_from, km_to))
+    return a if a == b else f"{a}–{b}"
+
+
+def fmt_event(ev: dict, places: dict[str, dict[str, float]], **extra) -> dict:
     out = {
         "category": CATEGORY_ZH[ev["category"]],
         "road": "國道" + ev["road"] + "號" + (ev["level"] or ""),
@@ -473,6 +482,10 @@ def fmt_event(ev: dict, **extra) -> dict:
     }
     if ev["place"]:
         out["place"] = ev["place"]
+    else:
+        near = near_places(places.get(ev["road"], {}), ev["km_from"], ev["km_to"])
+        if near:
+            out["near"] = near
     if ev.get("merged"):
         out["merged"] = ev["merged"]
     out.update(extra)
@@ -573,7 +586,7 @@ def cmd_ahead(args, ctx) -> dict:
         d = ahead_dist(ev["km_from"], ev["km_to"])
         if d < 0:
             continue
-        item = fmt_event(ev, distance_km=round(d, 1))
+        item = fmt_event(ev, places, distance_km=round(d, 1))
         if d <= args.ahead_km:
             events_in.append(item)
         elif d <= args.lookahead_km:
@@ -651,7 +664,7 @@ def cmd_section(args, ctx) -> dict:
             continue
         a, b = sorted((ev["km_from"], ev["km_to"]))
         if b >= lo and a <= hi:
-            events.append(fmt_event(ev))
+            events.append(fmt_event(ev, places))
     events.sort(key=lambda e: (e["direction"], min(e["km_from"], e["km_to"])))
 
     board_msgs = []
