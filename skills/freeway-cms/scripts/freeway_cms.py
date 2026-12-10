@@ -294,8 +294,9 @@ def classify(text: str, type_: str | None) -> str:
     return "advisory"
 
 
-def match_places(text: str, table: dict[str, float]) -> tuple[str, float, float] | None:
-    """文字中的「甲至乙」或「某某出口／入口」對應到交流道里程。同名的交流道與系統交流道，文字沒寫「系統」時取前者。"""
+def match_places(text: str, table: dict[str, float]) -> tuple[str, float, float, str | None] | None:
+    """文字中的「甲至乙」或「某某出口／入口」對應到交流道里程。同名的交流道與系統交流道，文字沒寫「系統」時取前者。
+    第四個值是緊貼地名的方向字（「北台北出口」「中興北入」的「北」），沒有則為 None。"""
     cores: dict[str, str] = {}
     for name in sorted(table, key=lambda n: (n.endswith("系統"), n)):
         core = re.sub(r"(交流道|系統|端)$", "", name)
@@ -304,14 +305,18 @@ def match_places(text: str, table: dict[str, float]) -> tuple[str, float, float]
     alt = "|".join(re.escape(c) for c in sorted(cores, key=len, reverse=True))
     if not alt:
         return None
-    m = re.search(rf"({alt})(?:交流道|系統)?至({alt})", text)
+    # 地名前的方向字須緊接在非中文字或「封閉往向」之後，避免把別的詞的一部分當成方向
+    before = r"(?:(?<![\u4e00-\u9fff])|(?<=[封閉往向]))([南北東西])?"
+    m = re.search(rf"{before}({alt})(?:交流道|系統)?至({alt})", text)
     if m:
-        a, b = cores[m.group(1)], cores[m.group(2)]
-        return f"{a}至{b}", table[a], table[b]
-    m = re.search(rf"({alt})(?:交流道|系統)?[南北東西]?向?(?:出入口|出口|入口|出|入)", text)
+        a, b = cores[m.group(2)], cores[m.group(3)]
+        return f"{a}至{b}", table[a], table[b], ZH_DIR.get(m.group(1))
+    m = re.search(rf"{before}({alt})(?:交流道|系統)?([南北東西])?向?(?:出入口|出口|入口|出|入)", text)
+    if not m:  # 方向字前是其他中文字時，不取前綴方向再比一次
+        m = re.search(rf"()({alt})(?:交流道|系統)?([南北東西])?向?(?:出入口|出口|入口|出|入)", text)
     if m:
-        name = cores[m.group(1)]
-        return name, table[name], table[name]
+        name = cores[m.group(2)]
+        return name, table[name], table[name], ZH_DIR.get(m.group(3) or m.group(1))
     return None
 
 
@@ -328,15 +333,19 @@ def interpret(text: str, board: dict, places: dict[str, dict[str, float]]) -> di
     if level is None and same_road and not m and board["elevated"]:
         level = "高架"
 
-    dm = re.search(r"([南北東西])[向上下]", text)
+    both_dirs = "雙向" in text
+    dm = None if both_dirs else re.search(r"([南北東西])[向上下]", text)
     direction = ZH_DIR[dm.group(1)] if dm else None
+    if road and direction and direction not in (INC_DIR[road], DEC_DIR[road]):
+        road_label = "其他道路"
+        road = None  # 方向與這條國道不符（例如國 1 看板上的「西向」），講的是沒寫出名稱的別條路
     km_from = km_to = None
     place = None
     rest = text[m.end():] if m else text
     r = RE_RANGE.search(rest)
     if r:
         km_from, km_to = float(r.group(1)), float(r.group(2))
-        if direction is None and road and km_from != km_to:
+        if direction is None and road and km_from != km_to and not both_dirs:
             direction = INC_DIR[road] if km_to > km_from else DEC_DIR[road]
     else:
         p = RE_POINT.search(rest)
@@ -345,10 +354,12 @@ def interpret(text: str, board: dict, places: dict[str, dict[str, float]]) -> di
         elif road:
             hit = match_places(text, places.get(road, {}))
             if hit:
-                place, km_from, km_to = hit
-    if direction is None and road and km_from is not None and km_from != km_to:
+                place, km_from, km_to, hint = hit
+                if direction is None and hint in (INC_DIR[road], DEC_DIR[road]):
+                    direction = hint
+    if direction is None and road and km_from is not None and km_from != km_to and not both_dirs:
         direction = INC_DIR[road] if km_to > km_from else DEC_DIR[road]
-    if direction is None and road and same_road and km_from is not None:
+    if direction is None and road and same_road and km_from is not None and not both_dirs:
         direction = board["dir"]
     return {
         "road": road,
@@ -418,7 +429,36 @@ def build_events(msgs: list[dict]) -> list[dict]:
         ev["boards"] += 1
         if len(m["text"]) > len(ev["text"]):
             ev["text"] = m["text"]
-    return list(events.values())
+
+    # 各看板對同一段壅塞／施工寫的起點常不同（15-24K、18-24K…）：里程範圍重疊的併成一筆
+    merged: list[dict] = []
+    groups: dict[tuple, list[dict]] = {}
+    for ev in events.values():
+        if ev["km_from"] == ev["km_to"]:
+            merged.append(ev)
+        else:
+            groups.setdefault((ev["category"], ev["road"], ev["level"], ev["dir"]), []).append(ev)
+    for evs in groups.values():
+        evs.sort(key=lambda e: min(e["km_from"], e["km_to"]))
+        cur = None
+        for ev in evs:
+            lo, hi = sorted((ev["km_from"], ev["km_to"]))
+            if cur and lo <= cur["_hi"]:
+                if hi - lo > cur["_span"]:
+                    cur["text"], cur["_span"] = ev["text"], hi - lo
+                cur["_hi"] = max(cur["_hi"], hi)
+                cur["boards"] += ev["boards"]
+                cur["merged"] = cur.get("merged", 1) + 1
+            else:
+                cur = dict(ev, _lo=lo, _hi=hi, _span=hi - lo)
+                merged.append(cur)
+    for ev in merged:
+        if "_lo" in ev:
+            descending = ev["km_from"] > ev["km_to"]
+            lo, hi = ev.pop("_lo"), ev.pop("_hi")
+            ev.pop("_span")
+            ev["km_from"], ev["km_to"] = (hi, lo) if descending else (lo, hi)
+    return merged
 
 
 def fmt_event(ev: dict, **extra) -> dict:
@@ -433,6 +473,8 @@ def fmt_event(ev: dict, **extra) -> dict:
     }
     if ev["place"]:
         out["place"] = ev["place"]
+    if ev.get("merged"):
+        out["merged"] = ev["merged"]
     out.update(extra)
     return out
 
