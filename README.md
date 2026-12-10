@@ -7,6 +7,7 @@
 ```
 .
 ├── skills/          # Skill 定義，每個 skill 一個資料夾，內含 SKILL.md
+│   ├── freeway-cms/
 │   ├── git-commit/
 │   ├── make-mockup-harness/ # 內含 agents/：該 skill 專用的兩個 subagent（以 scripts/install.sh 安裝）
 │   ├── make-storyboard/
@@ -22,6 +23,7 @@
 
 | Skill | 說明 |
 | --- | --- |
+| [freeway-cms](skills/freeway-cms/) | 查詢國道 1／2／3／5 號的即時路況訊息（高公局 CMS 看板的壅塞、事故、施工等文字）：可查指定路段或交流道，也可依定位與行進方向回答「我前面有沒有塞車」 |
 | [git-commit](skills/git-commit/) | 依 Angular 格式與繁體中文規範整理變更並建立 git commit |
 | [make-mockup-harness](skills/make-mockup-harness/) | 以 orchestrator 帶 SA 從需求走到可互動 Mockup：Story Board → Design Brief → 互動 mockup（artifact）→ 凍結版本 → 一致性檢核 → 升版，可選打包中性的開發交接包 |
 | [make-storyboard](skills/make-storyboard/) | 以主任 SA 視角帶 junior SA 釐清需求，產出可直接轉成互動 Mockup 的 Story Board，支援依回饋升版 |
