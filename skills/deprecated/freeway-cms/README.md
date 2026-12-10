@@ -1,5 +1,10 @@
 # freeway-cms
 
+> **已棄用（deprecated）**：不再維護。
+> 資料來源 `tisvcloud.freeway.gov.tw` 會切斷國外與雲端主機的連線（實測回 `Connection reset by peer`），
+> 但這個 skill 預期在手機 Claude App 上使用，而 App 的 skill 是在雲端主機執行，兩者衝突。
+> 後續改以 Web 前端應用實作，不在本 repo 範圍。腳本在台灣網路的本機（例如 Claude Code 本機執行）仍可使用。
+
 查詢台灣國道 1／2／3／5 號的即時路況訊息：壅塞、事故、散落物、施工、封閉、管制、天候。
 資料是高公局 CMS（資訊可變標誌，俗稱電子看板）當下顯示的文字，由腳本下載後依位置或路段篩選。
 
