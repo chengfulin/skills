@@ -52,3 +52,32 @@ python3 scripts/freeway_cms.py places --road 5
 - 資料只有看板正在顯示的文字，沒有訊息不代表一定順暢；不含車速偵測資料。
 - 座標換算的里程誤差約數百公尺；國 1 平面與高架重疊路段無法由座標分辨，兩者的事件會一併列出；也無法分辨緊鄰國道的平面道路。
 - 資料來源可能拒絕台灣以外或雲端主機的連線，腳本需在使用者自己的電腦（台灣網路）執行。
+
+## 替代資料來源：TDX（2026-12 實測）
+
+交通部 TDX（運輸資料流通服務，`https://tdx.transportdata.tw`）提供同一份資料，可做為重新實作時的資料來源。
+
+**海外與雲端主機可連線。** 從美國的雲端機房 IP 測試，同一環境連 `tisvcloud` 在 TLS 交握時被切斷，TDX 則正常回應（未帶 token 回 `401`），網路層沒有擋海外或雲端 IP。帶 token 後是否另依 IP 限制尚未在雲端實測。
+
+**資料對照**：路徑皆在 `https://tdx.transportdata.tw/api/basic/v2/Road/Traffic/` 之下，支援 `$format=JSON` 與 `XML`。
+
+| 本腳本使用的檔案 | TDX 路徑 | 筆數（TDX／tisvcloud，測試當時） |
+| --- | --- | --- |
+| `CMSLive.xml` | `Live/CMS/Freeway` | 1001／1005 |
+| `CMS.xml` | `CMS/Freeway` | 999／1003 |
+| `Section.xml` | `Section/Freeway` | 464／464 |
+| `VD.xml` | `VD/Freeway` | 3296／3300 |
+
+另有 `SectionShape/Freeway`（路段形狀，可能可取代以 VD 湊折線）與 `Live/News/Freeway`（路況新聞）可用。
+
+**與本腳本的相容性**：
+
+- XML 欄位與本腳本解析的一致，唯一差異是 namespace 為 `https://traffic.transportdata.tw/standard/traffic/schema/`（本腳本寫 `http://`）。
+- `Live/CMS` 少了 `RoadID`、`RoadDirection` 等道路欄位；本腳本以 `CMSID` 對應看板位置表，不受影響。
+- 把 namespace 改成 `https` 後，以同一時間的兩份資料跑 `section`、`places`、`ahead`（指定位置與座標定位）四種查詢，輸出的事件數、看板數、定位結果與里程完全相同。
+
+**使用條件**：
+
+- 需註冊 TDX 會員取得 Client ID／Secret，以 OIDC client credentials 向 `https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token` 換 access token，呼叫時帶 `Authorization: Bearer <token>`。
+- 免費會員限流每分鐘 5 次（超過回 `429`，回應標頭含 `ratelimit-remaining`、`ratelimit-reset`）。靜態三組資料應每日快取一次，即時資料應由後端共用快取，避免多位使用者各自呼叫。
+- Client Secret 不能放在前端；Web 應用需由後端或 serverless 函式代為換 token 與呼叫 API。
