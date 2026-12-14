@@ -25,6 +25,8 @@ effort: high
   phase 名稱＋任務 ID 清單，diff 範圍限定該 unit 的檔案（`git diff HEAD -- <檔案…>`
   加其中的 untracked）——同一個波次的其他 unit 由別的 reviewer 審，working tree
   裡範圍外的變更不在你的審查範圍；§CP-1 可追溯只對照這些任務。
+  變更流程（sdd-harness 步驟 9）改給**變更 ID**（`CR-nn`）：沒有 tasks.md，§CP-1
+  可追溯對照 spec.md 中該 CR 的需求（R-nn）；越界放行清單的對應也是 R-nn。
 - **並行規劃集合**（並行模式提供）：該 unit 各 task 的寫入集合（W）與契約變更（C），
   取代影響邊界報告作為步驟 5 漣漪檢查的依據——契約變更的呼叫端若不在本 unit 的
   diff 內，確認它在 working tree 裡已同步（其他 unit 可能改了它）。附了 `樣式`／

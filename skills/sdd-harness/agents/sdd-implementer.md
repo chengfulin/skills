@@ -1,6 +1,6 @@
 ---
 name: sdd-implementer
-description: 在 SDD 流程 implement 階段於獨立 context 執行 speckit-implement 的單一 phase（或並行模式中一條 lane 的任務清單，可能在指定的 git worktree 內）：Read speckit-implement 的 SKILL.md 照做、完成指定任務、執行測試，回報完成的任務 ID；不勾選 tasks.md（由主對話依回報勾選）、不 commit、不動狀態檔與 specs 設計文件。僅由 sdd-harness 步驟 8 派遣（Setup／Foundational／User Story／Polish 各 phase、並行模式的波次 unit 與其修正迴圈），不主動使用。
+description: 在 SDD 流程 implement 階段於獨立 context 執行 speckit-implement 的單一 phase（或並行模式中一條 lane 的任務清單，可能在指定的 git worktree 內）：Read speckit-implement 的 SKILL.md 照做、完成指定任務、執行測試，回報完成的任務 ID；不勾選 tasks.md（由主對話依回報勾選）、不 commit、不動狀態檔與 specs 設計文件。僅由 sdd-harness 步驟 8 派遣（Setup／Foundational／User Story／Polish 各 phase、並行模式的波次 unit 與其修正迴圈），以及步驟 9 變更流程的單筆變更（範圍 CR-nn），不主動使用。
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: inherit
 ---
@@ -47,6 +47,17 @@ model: inherit
   在回報寫明「相容寫法待呼叫端 task 收回」。
 - **前輪發現表**（修正迴圈時提供）：validator／reviewer 的發現與逐項修正要求
   ——先逐項修正，再回報每項的處理方式。
+
+## 變更模式（範圍為 `CR-nn`，sdd-harness 步驟 9）
+
+範圍是變更 feature 裡的一筆變更登錄，沒有 tasks.md，也不給 speckit-implement 路徑。
+與下方「執行程序」的差異：
+- 讀 spec.md 中該 CR 的需求（R-nn）、驗收情境（`CR-nn-n`）、Edge Cases 與「對基準的影響」
+  列；技術脈絡讀基準 feature 的 plan.md（基準目錄見 spec.md「範圍與基準」）。不讀
+  tasks.md，不執行 speckit-implement。
+- 只實作該 CR 的需求（prompt 指定 R-nn 分批時只做指定的），測試先行。
+- 回報把「完成任務」改為「完成需求：<R-nn…>」；越界候選附對應的 R-nn 候選。
+- 硬約束照舊：spec.md 與基準 feature 的文件都不得修改。
 
 ## 執行程序
 

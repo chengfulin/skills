@@ -30,6 +30,7 @@
 | sdd-harness 並行模式（波次） | L7–L14 | 整合測試要認得預期紅燈；依賴、port、共用 CSS／DOM 約定都是 lane 間共用資源；空 diff 的收尾 task 不該獨占一波；verify 要讀狀態檔的 mode |
 | skill 文件與範本的一致性 | L15、L16、L17 | 命名判準只留一處、不寫進受保護的原文；寫大檔的 agent 要有 Edit；交接包涵蓋欄要涵蓋所有錨點類別 |
 | 執行環境 | L18 | sandbox 偶發擋瀏覽器啟動，重跑可過 |
+| sdd-harness 完成後的小範圍變更 | L27–L31 | done 之後的修正先分流；精簡流程要有規格範本、狀態 schema、續跑偵測與以變更為單位的實作迴圈 |
 | sdd-harness 並行模式（修正後重跑） | L19–L26 | 預期紅燈以對應實作是否完成判斷並交給 implementer；呼叫端不在同批時契約變更須相容；首波先建工具鏈；DOM 約定只由產生方登記；lane 用 lane-fix+；W6 全量排除預期紅燈 |
 
 ---
@@ -362,3 +363,75 @@
   sdd-harness 的機械檢查 8 不動。
 - 狀態：已升格 → `skills/make-mockup-harness/scripts/pack-handoff.sh`（產 `index.md`）、
   `skills/make-mockup-harness/references/handoff-templates/AGENTS.template.md`#讀取順序
+
+## L27：feature 完成後的小範圍修正沒有入口，先改程式或誤改已完成 feature 的文件（2026-12-13）
+- 情境：一個 feature 全部實作完成、打版本 tag 並部署後，使用者實機回報兩個顯示與
+  語音錯誤，並裁決一條原 feature 留待決策的業務規則。
+- 錯誤行為：skill 遇到 `detected_stage=done` 只提供「開新 feature，從步驟 3 走完整
+  流程」。主對話判斷改動太小、不值得走完整流程，於是兩項急修先改程式、部署，事後才補
+  規格，違反憲章「先改 spec 再改程式」；第三項直接修改已完成 feature 的 spec 與
+  data-model，使用者追問後才還原。
+- 正確行為：done 之後若需求是「修正或釐清既有行為」，先分流：小範圍走變更流程
+  （登錄變更 → 規格審查 → 使用者 review → commit → 實作 → 驗收 → 審查 → commit），
+  否則開新 feature。已完成 feature 的文件凍結在它的版本，衝突處以變更登錄為準。急修
+  若真的要先改程式，必須當成流程例外記錄，並事後補登錄、審查與驗收。
+- 證據：3 項修正中 2 項先改程式，1 項誤改凍結文件。使用者事後決定：「完成範圍定為
+  某版本 tag，後續變更另開精簡流程，但仍要開規格文件，確認變更與影響範圍，並記錄
+  原因與決策」。
+- 狀態：`已升格 → skills/sdd-harness/SKILL.md#步驟 9、references/change-flow.md#1 分流、#2`
+- 採用改法（judge 複核後）：急修不列為正式路徑，只寫 change-flow.md §5「程式已先改的補救」，由使用者指示或發現已先改時才適用
+
+## L28：臨時拼出的精簡流程沒有 schema，續跑偵測判錯階段（2026-12-13）
+- 情境：同上，主對話為精簡流程自行建立狀態檔。
+- 錯誤行為：狀態檔自創 `flow: "lite"` 與 `steps.implement.changes.<變更 ID>`，
+  `detect-stage.sh` 不認得。精簡流程本來就沒有 plan.md，所以偵測結果是
+  `detected_stage=plan`。下一個 session 依 skill 續跑時，會去補 plan。
+- 正確行為：把精簡流程的欄位寫進狀態檔 schema；`detect-stage.sh` 依 `flow` 分流，
+  依每筆變更的旗標判斷續跑點（全部完成才回 done）。
+- 證據：把專案複本的 `feature.json` 指向該精簡 feature，執行 `detect-stage.sh`：
+  `clarify_state=true`、`plan=missing`、`detected_stage=plan`。
+- 狀態：`已升格 → skills/sdd-harness/scripts/detect-stage.sh、references/workflow-stages.md#狀態檔 schema、#續跑演算法`
+- 採用改法（judge 複核後）：每筆旗標為 approved／validated／reviewed／committed（不設 implemented），鍵只能是變更 ID；新增階段值 `detected_stage=change`，不重用 implement
+- 設計檢核後補強（2026-12-14，Fable judge＋review-skill-design）：旗標在 commit 前寫入，所以 detect-stage 以 commit 訊息核對，續跑點細分為 approve／commit-registration／implement／commit-implementation；首次建立先寫 `flow=lite` 再改寫 spec；全部完成但有未提交檔案時回 change
+
+## L29：變更登錄的規格格式是當場自創，下次沒有範本可循（2026-12-13）
+- 情境：同上，精簡流程仍要求寫規格文件。
+- 錯誤行為：主對話當場設計出一套格式：變更登錄總表（ID／標題／受影響的基準條目／
+  狀態／實作 commit）、需求與情境改用另一組編號前綴（避免與基準 feature 的 FR、SC
+  混淆）、「對基準 feature 的影響」表、決策紀錄、驗證紀錄、流程例外段。格式本身
+  可用（clarifier 兩輪 15 項發現全數修正，使用者 review 通過），但 skill 沒有收錄，
+  下一個專案還得重新設計。
+- 正確行為：把這套格式收成範本，精簡流程的規格一律照範本寫。
+- 證據：該規格 214 行、11 項決策，之後新增的變更都以「在同一份文件新增一筆登錄」的
+  方式加入。
+- 狀態：`已升格 → skills/sdd-harness/references/change-flow.md#3 變更規格的格式`
+- 採用改法（judge 複核後）：格式併入 change-flow.md，不另開範本檔；總表刪掉「狀態」「實作 commit」欄，「實作影響」改為登錄時寫的初步假設、事後不回填
+- 設計檢核後精簡（2026-12-14）：「受影響的基準條目」只寫在「對基準的影響」表；去掉 `S-nn` 與 `USk-n`，驗收情境編 `CR-nn-n`；Assumptions 併入決策紀錄；存證放 `<變更 feature>/evidence/`
+
+## L30：精簡流程與完整流程的分流靠臨場判斷（2026-12-14）
+- 情境：同一專案隔天上游來源升版（新增畫面呈現與互動規則）。主對話另派 judge
+  判斷走完整流程，理由是「來源升版」。
+- 錯誤行為：skill 沒有分流判準，兩次分流都靠臨場判斷，下一次可能判得不一樣。
+- 正確行為：判準寫進 skill。符合以下全部條件才走精簡流程：只修正或釐清已完成
+  feature 的既有行為；不新增 user story、畫面或資料實體；不需要技術選型或新增外部
+  依賴；上游來源沒有升版。任一不符就開新 feature 走完整流程。
+- 證據：兩次分流的結果（修正 → 精簡，來源升版 → 完整）都與上述判準一致，但當時都
+  沒有書面依據。
+- 狀態：`已升格 → skills/sdd-harness/references/change-flow.md#1 分流`
+- 採用改法（judge 複核後）：判準補「基準須已 done」「既有實體加欄位可、改契約附差異」；分流經使用者確認；加事後絆線（邊界報告超過 12 檔即問使用者）
+- 使用者複核調整（2026-12-14）：分流前先「釐清需求（只問一輪）→ analyzer 界定影響範圍（含受影響的既有 user story）」，問一輪仍說不清就不是小修正；12 檔門檻改為分流判準之一。規格審查改為一輪一致性檢核，不找模糊處提問；validator 回歸影響範圍列出的既有功能
+
+## L31：精簡流程沒有 tasks.md，實作迴圈無法套用，實作沒有經過 implementer 與影響分析（2026-12-13）
+- 情境：同上，精簡流程的變更要實作。
+- 錯誤行為：實作迴圈依賴 tasks.md 的 phase 與勾選，精簡流程套不上。結果主對話直接
+  寫程式（改了約 15 個前後端檔案），只在事後派 reviewer 與 validator。實作細節都留在主
+  context，該 session 中途被壓縮一次。
+- 正確行為：以變更為單位跑實作迴圈：影響邊界（analyzer，初步假設取自變更登錄的
+  「實作影響」）→ implementer（範圍＝變更 ID，依該變更的需求與驗收情境實作，沒有
+  task 可勾）→ 越界檢查（對照邊界報告）→ validator（範圍＝該變更的驗收情境）→
+  reviewer → commit。
+- 證據：該 session 的 subagent 派遣紀錄只有 clarifier、reviewer、validator 與
+  judge，沒有 implementer 與 analyzer；session 中途發生一次 context 壓縮。
+- 狀態：`已升格 → skills/sdd-harness/references/change-flow.md#4、agents/sdd-implementer.md、sdd-feature-validator.md、sdd-impact-analyzer.md、sdd-code-reviewer.md`
+- 採用改法（judge 複核後）：四個 agent 定義檔各加「變更模式」；越界判準改為對得到該變更的需求 ID
+- 設計檢核後補強（2026-12-14）：change-flow 自帶索引準備、測試工具前置與修正迴圈規則，不再讀 implement-loop.md；validator 的回歸範圍取「實作影響」表，測試指令讀基準 plan.md；clarifier 變更模式不做來源檢查 8、9

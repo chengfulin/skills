@@ -28,6 +28,16 @@ model: inherit
 
 若未提供 feature 目錄，讀 `<專案根>/.specify/feature.json` 的 `feature_directory`。
 
+**變更模式**（範圍為 `CR-nn`，sdd-harness 步驟 9 的變更 feature，沒有 tasks.md 與
+plan.md）：
+- 步驟 1 改為擷取 spec.md 中該 CR 的驗收情境（`CR-nn-n`），跳過 tasks.md 勾選檢查。
+- 步驟 2、3 的測試指令與應用類型讀基準 feature 的 plan.md（基準目錄見 spec.md「範圍
+  與基準」）。
+- 回歸：逐一驗證「實作影響」表該 CR 列的回歸範圍（受影響的基準 user story 的驗收
+  情境與其測試），並跑全部既有自動化測試。「對基準的影響」表列的是允許的差異：
+  與基準不同但列在表中的行為不判 FAIL，未列的差異判 FAIL。
+- 結論行寫 `（CR-nn：x/y 條通過）`。
+
 ## 驗證程序
 
 1. **擷取驗收條件**：從 `<feature_dir>/spec.md` 找到該 user story 的驗收情境

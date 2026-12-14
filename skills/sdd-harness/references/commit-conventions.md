@@ -30,6 +30,8 @@ scope 固定 `sdd`；story commit 在主旨尾附 `（NNN, USk）` 供追溯（�
 | User story 通過驗證與審查（依序模式） | `feat(sdd): 實作 <story 標題>（NNN, USk）` | `feat(sdd): 實作檔案大小排序（001, US1）` |
 | 波次通過整合測試、審查與驗收（並行模式） | `feat(sdd): 實作波次 <k>（NNN）`＋body（格式見 implement-loop.md 波次收尾 checklist） | `feat(sdd): 實作波次 3（001）` |
 | 驗證/審查後的修正（若單獨 commit）| `fix(sdd): 修正 <問題摘要>（NNN, USk）` | — |
+| 變更流程：登錄經使用者 review 通過（change-flow.md C3；多筆合一時列全部 ID） | `docs(sdd): 登錄 <CR-nn[、CR-mm]> <標題>（NNN）` | `docs(sdd): 登錄 CR-04 匯出檔名改用本地時區（005）` |
+| 變更流程：單筆變更通過驗收與審查（change-flow.md C9） | `<fix｜feat>(sdd): <標題>（NNN, CR-nn）`：修正錯誤用 `fix`，補充或改變規則用 `feat` | `fix(sdd): 修正大小排序忽略單位（005, CR-01）` |
 | auto-commit 靜默跳過時的補救 | 沿用該事件在上表的訊息 | — |
 
 ## Commit 驗證程序（每階段收尾必跑）

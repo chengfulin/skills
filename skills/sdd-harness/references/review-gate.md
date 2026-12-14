@@ -26,7 +26,8 @@ SKILL.md 通用規則 7 引用本文件；**閘門執行程序以本文件為唯
 
 **不觸發**：步驟 6（tasks 無人為閘門）、步驟 8 逐 story 的 validator／reviewer
 閘門（讀者要的是 PASS/FAIL 證據，不是概念圖）、步驟 4 釐清問答本身
-（speckit-clarify 的前 5 題照原程序問，簡報在 spec 更新後才產）。
+（speckit-clarify 的前 5 題照原程序問，簡報在 spec 更新後才產）、步驟 9 變更流程
+（改以文字條列加 AskUserQuestion，見 change-flow.md C3）。
 
 ## 閘門程序（每個觸發點都走一遍）
 
