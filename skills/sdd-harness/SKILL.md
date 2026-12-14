@@ -1,6 +1,6 @@
 ---
 name: sdd-harness
-description: 以 GitHub spec-kit 執行 Spec-Driven Development（SDD）全流程的 AI Coding：init → 憲章（團隊基線）→ 規格 → 釐清 → 計畫 → 任務 → 一致性分析 → 實作，獨立 subagent 把關、每階段 commit、可續跑。當使用者想「用 SDD 開發」、「執行 spec-kit 流程」、「繼續／續跑 SDD」，或要求根據需求做規格驅動的開發時使用。
+description: 以 GitHub spec-kit 執行 Spec-Driven Development（SDD）全流程的 AI Coding：init → 憲章（團隊基線）→ 規格 → 釐清 → 計畫 → 任務 → 一致性分析 → 實作，獨立 subagent 把關、每階段 commit、可續跑；已完成的 feature 之後的小範圍需求變更與修正走精簡的變更流程。當使用者想「用 SDD 開發」、「執行 spec-kit 流程」、「繼續／續跑 SDD」、要求根據需求做規格驅動的開發，或要對已完成的功能做小範圍修正、需求變更時使用。
 argument-hint: "[需求描述 | resume]"
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent, AskUserQuestion, Artifact
 ---
@@ -40,6 +40,8 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent, AskUserQuestion, Arti
   - `$SKILL_DIR/references/implement-loop.md`：步驟 8 實作迴圈全文——進入步驟 8 時讀
   - `$SKILL_DIR/references/replan.md`：重規劃閘門（實作中發現規劃不可行）——
     僅進入步驟 8R 時讀
+  - `$SKILL_DIR/references/change-flow.md`：變更流程（已完成 feature 之後的小範圍
+    變更與修正）——僅進入步驟 9 時讀
   - `$SKILL_DIR/references/delegation-templates.md`：派遣非 sdd 專屬 subagent、
     或升級交接時讀
   - `$SKILL_DIR/references/review-gate.md`：人為 review 閘門的簡報產製／發布／
@@ -61,6 +63,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent, AskUserQuestion, Arti
 | 7 | 一致性分析 | speckit-analyze | sdd-spec-clarifier（full）＋ 使用者同意修正（導覽簡報） | ✅（恆有：至少狀態檔）|
 | 8 | 實作 | 並行規劃定模式 → 依序模式逐 story（影響邊界 → 派實作 → 越界檢查 → 驗證 → 審查 → commit）或並行模式逐波次（多 lane 各自 worktree 實作 → 合併 → 越界檢查 → 整合測試 → 審查＋驗收 → commit） | sdd-impact-analyzer + sdd-implementer + sdd-feature-validator + sdd-code-reviewer | ✅ 每 story／波次 |
 | 8R | 重規劃（條件性）| 實作中發現規劃不可行：修訂 spec → 重跑 4–7 → 以新增 task 修正既有內容 | 人為 review ＋沿用 4–7 各階段把關 | ✅ 沿用 4–7 的 commit 點 |
+| 9 | 變更流程（條件性）| 已完成 feature 之後的小範圍修正：釐清需求（一輪）→ 界定影響範圍 → 分流 → 登錄變更規格 → 一致性檢核 → review → 逐筆實作（實作 → 越界檢查 → 驗收含回歸 → 審查） | sdd-impact-analyzer ＋ sdd-spec-clarifier ＋ 使用者 review ＋ 實作三個 subagent | ✅ 登錄、每筆變更 |
 
 ## 通用規則（全程適用）
 
@@ -97,7 +100,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent, AskUserQuestion, Arti
    ```
    專案根（絕對路徑）：<...>（git 一律 -C <專案根>；codegraph 查詢類 --path <專案根>、status 用位置參數）
    feature 目錄：<specs/NNN-slug/>
-   範圍/story：<spec-only | full | USk | all | phase 名 | Txxx–Tyyy>
+   範圍/story：<spec-only | full | USk | all | phase 名 | Txxx–Tyyy | CR-nn（多筆：CR-nn、CR-mm） | 變更提案>
    模式（僅 impact-analyzer）：<boundary（預設） | plan>
    附件（視角色）：<初步假設 | 邊界報告指定小節 | 越界放行清單 | 前輪發現表 | plan 模式的輸出檔路徑>
    回報：依你定義檔的回報合約；結論行（PASS/FAIL、APPROVE/MUST-FIX…）必須存在
@@ -171,10 +174,16 @@ bash "$SKILL_DIR/scripts/detect-stage.sh"
 
 - 腳本**非零退出**（缺 python3、目錄錯誤）→ 視同前置檢查失敗，中止並給修復指引。
 - `detected_stage=init` 且使用者帶著新需求 → 全新流程，走步驟 1。
-- `detected_stage=done`，或使用者帶著**與目前 feature 無關的新需求** → 與使用者
-  確認後從**步驟 3** 開新 feature（步驟 1–2 已滿足；憲章沿用，但依
+- `detected_stage=done`，或使用者帶著**與目前 feature 無關的新需求** → 需求是修正或
+  釐清已完成 feature 的既有行為時，先進步驟 9 的入口（change-flow.md §1：釐清需求、
+  界定影響範圍、分流），分流結果為完整流程才回到這裡；
+  其餘與使用者確認後從**步驟 3** 開新 feature（步驟 1–2 已滿足；憲章沿用，但依
   constitution-assembly.md 的「既有專案」規則**唯讀比對**基線是否有更新——
   未經使用者同意不得重跑 copy-baseline.sh，它會整目錄替換舊快照）。
+- `detected_stage=change` → 變更流程有未完成的變更：Read
+  `$SKILL_DIR/references/change-flow.md`，依證據行 `next_change`／`next_step` 與
+  workflow-stages.md 續跑演算法的變更流程表續作（`none`＝從 C1 登錄、`approve`＝C2、
+  `implement`＝C4，補 commit 的兩種直接補）。
 - `detected_stage=replan` → 重規劃迴圈中斷：Read `$SKILL_DIR/references/replan.md`，
   依證據行 `replan_resume_at` 從該站續作（`invalid` → 狀態檔 `replan` 欄位損毀，
   列出現值請使用者裁決修復）。此時 spec／plan／tasks／狀態檔的 dirty 屬重規劃
@@ -330,6 +339,15 @@ resume_at／reason）→ 依 resume_at 推進：spec 修訂（直接編修，**�
 speckit-specify**）→ clarify → plan → tasks（加法不變量：已完成勾選零消失、
 story 不重編號、變更只以新增表達）→ analyze → `active=false` 回步驟 8 story 迴圈。
 狀態檔 schema 與完成準則見 workflow-stages.md「8R 重規劃」節。
+
+## 步驟 9：變更流程（已完成 feature 之後的小範圍變更與修正）
+
+**原則：小修正也要有變更規格作為依據與憑證，已完成 feature 的文件凍結不改；先確認
+影響範圍再改程式；實作、驗收、審查分屬不同角色。需求要來回釐清的，就不是小修正。**
+
+入口：步驟 0b 偵測到 `done` 而使用者帶來修正既有行為的需求，或 `detected_stage=change`。
+
+**Read `$SKILL_DIR/references/change-flow.md`，全程照它執行**（步驟見流程總覽第 9 列）。
 
 ## 完成報告
 

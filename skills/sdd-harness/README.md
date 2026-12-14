@@ -37,6 +37,9 @@ sdd-harness（orchestrator skill）
    │        [sdd-feature-validator] 驗收 → [sdd-code-reviewer] 審查（含漣漪檢查）
    │        → 通過才 commit → codegraph sync
    │  8R 重規劃（條件性）：實作中發現規劃不可行 → 修訂 spec → 重跑 4–7（roll forward）
+   │  9  變更流程（條件性）：已完成 feature 之後的小範圍修正 → 分流 → 登錄變更
+   │        → [sdd-spec-clarifier] → 使用者 review ──────────────── commit
+   │        → 逐筆：影響邊界 → 實作 → 越界檢查 → 驗收 → 審查 ──── commit
    ▼
 符合憲章、可追溯、已驗證的程式碼
 ```
@@ -101,6 +104,7 @@ sdd-harness/
 │   ├── delegation-templates.md    # 派工 prompt 模板（搜尋/實作/重構/研究/審查/升級交接）
 │   ├── implement-loop.md          # 步驟 8 實作迴圈全文（索引準備、逐 phase 閘門、越界放行、story 收尾 checklist）
 │   ├── replan.md                  # 重規劃閘門（實作中發現規劃不可行時的 roll-forward 程序）
+│   ├── change-flow.md             # 變更流程：已完成 feature 之後小範圍變更的分流、規格格式、每筆變更的迴圈
 │   ├── review-gate.md             # 人為 review 閘門：導覽簡報的產製／發布／提問程序與觸發點表
 │   ├── source-package.md          # 來源包模式：以需求交接包（含 AGENTS.md、index.md）為規格來源時的放法與各階段規則
 │   ├── spec-source-template.md    # spec.md「規格來源」段範本：權威劃分、錨點慣例、機械檢查 1～9

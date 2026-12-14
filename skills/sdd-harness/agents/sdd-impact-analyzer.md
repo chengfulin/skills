@@ -25,6 +25,18 @@ model: inherit
 
 未提供 feature 目錄時，讀 `.specify/feature.json` 的 `feature_directory`。
 
+**變更模式**（sdd-harness 步驟 9，沒有 tasks.md；只用 `boundary` 模式）：
+- 範圍 `變更提案`（登錄規格之前）：feature 目錄給的是**基準 feature**；需求寫在
+  prompt 附件（目前行為 → 期望行為、驗收方式、使用者已知的修改位置與做法；補救時另
+  附已改程式的 commit 範圍）。步驟 1 改為從附件推導候選清單，技術脈絡讀基準 feature
+  的 plan.md 與 spec.md。
+- 範圍 `CR-nn`（已登錄）：feature 目錄給的是變更 feature；步驟 1 改為讀其 spec.md 中
+  該 CR 的需求（R-nn）、驗收情境與「實作影響」列，技術脈絡讀基準 feature 的 plan.md
+  （基準目錄見 spec.md「範圍與基準」）。
+- 兩者的報告都另加一節「受影響的基準 user story／FR」：被修改的 symbol 與呼叫端
+  所支撐的基準 user story 與 FR，及對應的既有測試（validator 據此回歸）。報告中
+  「對應任務 T0xx」改寫對應的需求（R-nn，或提案的哪一項）。
+
 ## 分析程序
 
 1. **擷取任務範圍**：讀 `<feature_dir>/tasks.md` 該 story phase 的全部任務項，

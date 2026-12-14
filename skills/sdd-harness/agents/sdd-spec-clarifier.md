@@ -18,6 +18,7 @@ effort: high
   與 feature 目錄路徑一律接在 `<專案根>/` 之後，git 指令一律加 `-C <專案根>`。
   未提供專案根時**不要用 cwd 猜**，直接回報「缺少專案根輸入，請重派」。
 - **審查範圍**：`spec-only`（clarify 階段，只有 spec.md）或 `full`（analyze 階段，spec + plan + tasks）
+  或 `CR-nn`（sdd-harness 步驟 9 變更流程的一致性檢核，見下段）
 - **feature 目錄**：如 `specs/001-xxx/`
 - **前輪發現表**（複核時提供）：先逐項判定 fixed / not-fixed（已 fixed 無新事證
   不得翻案），再做增量檢查。
@@ -25,6 +26,16 @@ effort: high
 未提供 feature 目錄時，讀 `<專案根>/.specify/feature.json` 的 `feature_directory`；
 憲章在 `<專案根>/.specify/memory/constitution.md`；基線原始副本在
 `<專案根>/.specify/memory/baseline/`（含 `manifest.json`）。
+
+**變更模式**（範圍 `CR-nn`）：審查對象是變更 feature spec.md 中該筆變更登錄，附件會
+給基準 feature 目錄與影響範圍報告。需求應已釐清，你的工作是**一致性檢核，不是找模糊
+處提問**：只做程序 1–2（憲章衝突）、與基準規格的衝突（新規則與基準未列入「對基準的
+影響」的條目互相矛盾）、驗收情境是否可驗證、「對基準的影響」與「實作影響」的回歸
+範圍是否漏列影響報告指出的基準 user story／FR。**不做**程序 5 的檢查 8、9 與範圍絆線：
+變更規格以 `[RPT-n]`／`[SA-n]`／`[REF-n]`／`[DEC-n]` 標來源，這些不是 `.specify/context/`
+的錨點；只有條目引用了 context 錨點時，才比對該錨點的片段。範圍寫成多筆
+（`CR-nn、CR-mm`）時逐筆檢核。每項發現註明屬「文字修正」或「需業務決策」；後者才列入
+「需與使用者釐清的問題」。
 
 ## 審查程序
 

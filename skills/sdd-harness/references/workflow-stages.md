@@ -164,6 +164,24 @@ Polish 收尾經 validator 全 feature 回歸（story＝`all`）PASS、
 commit 存在且 working tree 乾淨、tasks.md 滿足加法不變量、已回到步驟 8
 story 迴圈。
 
+### 9 變更流程（flow=lite，條件性——已完成 feature 之後的小範圍變更）
+
+分流判準、規格格式與每筆變更的迴圈**只寫在 references/change-flow.md**，此處只記
+完成準則與不變量：
+
+- 基準 feature 的文件不改；變更 feature 的 spec.md 只新增或修改登錄，不重跑
+  speckit-specify（首次建立除外，且首次建立不做 `after_specify` commit）。
+- 每筆變更恰兩個 commit 點：登錄（C3 review 通過後；多筆可合一；首次建立的檔案併入）
+  與實作（C9）。
+  程式已先改的補救（change-flow.md §5）例外：先前的程式 commit 保留，另加登錄與
+  收尾 commit。
+- `changes.CR-nn.approved` 在登錄 commit 之前寫入；`validated／reviewed／committed`
+  在該變更的實作 commit 之前一起寫入。
+- 不產 plan.md／tasks.md，不建 `steps.clarify` 之後的旗標。
+
+完成準則：`changes` 每筆皆 `committed=true`、spec.md 的驗證紀錄有每筆變更的審查與
+驗收結論、working tree 乾淨。
+
 ## 狀態檔 schema
 
 ### `.specify/memory/sdd-adoption.json`（專案級，憲章階段建立）
@@ -273,6 +291,32 @@ phase、`expected_red` 預期紅燈的測試檔與其中已 commit 的 `expected
 工具不可用或發布失敗時不建立此欄位，簡報只以檔案形式存在。detect-stage.sh
 不讀此欄位。
 
+**變更 feature（flow=lite）**的狀態檔改用下列形狀（change-flow.md 建立）：
+
+```json
+{
+  "feature": "005-requirement-refinement",
+  "flow": "lite",
+  "baseline": {"feature": "001-example", "ref": "v1.2.0"},
+  "steps": {"specify": {"done": true}},
+  "changes": {
+    "CR-01": {"approved": true, "validated": true, "reviewed": true, "committed": true},
+    "CR-02": {"approved": true, "validated": false, "reviewed": false, "committed": false}
+  }
+}
+```
+
+`flow` 省略時視為 `full`（上方形狀）。`baseline.ref` 為版本 tag，沒有 tag 時為基準
+feature `after_implement` commit 的 sha。`changes` 的鍵只能是變更 ID（`CR-nn`，不含
+空白與點），依登錄順序排列；旗標的寫入時機見「9 變更流程」節。首次建立變更
+feature 時，speckit-specify 之後立刻寫入 `flow`／`baseline`／`changes={}`。
+
+`detect-stage.sh` 對變更 feature 以 commit 訊息核對旗標，依序輸出第一筆未完成變更
+的 `next_step`：`approve`（未 approved）→ `commit-registration`（approved 但查無登錄
+commit）→ `implement`（未 committed）→ `commit-implementation`（committed 但查無
+`（NNN, CR-nn）` 實作 commit）。全部完成但 working tree 不乾淨時回 `change`、
+`next_change=none`。
+
 `replan` 欄位（見「8R 重規劃」節與 references/replan.md）僅在**首次進入**
 重規劃閘門時建立，多數 feature 沒有它：`resume_at` 取值 `spec`／`clarify`／
 `plan`／`tasks`／`analyze`（`active=false` 時為 null）；`iteration` 逐輪累計
@@ -313,6 +357,17 @@ phase、`expected_red` 預期紅燈的測試檔與其中已 commit 的 `expected
    | 橫跨多階段或對不進表 | 不明 | 不自行 commit；列出檔案清單，AskUserQuestion 請使用者指定歸屬（可分多次 commit） |
 
    處理完成後重新偵測。
+   **變更流程（證據行 `flow=lite`）改用下表**，不套用上表：
+
+   | `next_step` | 變更檔案 | 處置 |
+   |-------------|----------|------|
+   | `none`（`next_change=none`） | 變更 feature 目錄內的檔案（spec.md、checklists/、evidence/、狀態檔），無產品碼 | 首次建立或新登錄進行中：從 C1 接續（已寫的登錄內容保留），再走 C2、C3 |
+   | `approve` | 同上 | 登錄進行中：回該 CR 的 C2 檢核與 C3 review 重走，通過後依正常程序 commit |
+   | `commit-registration` | 同上 | 已通過 review、中斷在登錄 commit 前：直接補登錄 commit，再進 C4 |
+   | `implement` | 產品程式碼／測試碼（可能連同 spec.md、狀態檔） | **不補 commit**：回該 CR 的 C4 重走閘門（影響邊界 → 續作 → 越界檢查 → 驗收 → 審查）；該 CR 列在 spec.md「流程例外」段時改從 change-flow.md §5 步驟 3 接續，不派 implementer |
+   | `commit-implementation` | 產品程式碼、spec.md 驗證紀錄、狀態檔 | 閘門已全數通過、中斷在實作 commit 前：直接補實作 commit |
+   | 任一 | 不符合以上各列 | 同上表的「不明」列 |
+
 5. 狀態檔與檔案系統不一致時，依**方向**裁決（兩條規則不可互換）：
    - (a) 狀態檔宣稱 done 但對應產物**缺失**（如 `steps.plan.done=true` 而 plan.md
      不存在）→ 以檔案系統為準：回到該階段，旗標改回 false。

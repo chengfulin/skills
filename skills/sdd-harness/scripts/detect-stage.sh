@@ -8,6 +8,9 @@
 # implement 收尾這類無（或不可靠）檔案產物的階段以狀態檔為權威。
 # 例外：狀態檔 replan.active=true（重規劃迴圈進行中）時輸出 detected_stage=replan，
 # 以 replan.resume_at 為權威——優先於 clarify 之後的所有階段檢查。
+# 例外：狀態檔 flow=lite（變更流程，references/change-flow.md）不走 clarify 之後的
+# 階段，依 changes 各筆旗標（並以 commit 訊息核對）輸出 detected_stage=change（有未
+# 完成的變更，或全部完成但 working tree 不乾淨＝新登錄進行中）或 done。
 #
 # 用法: detect-stage.sh [專案根目錄]    # 預設為目前目錄
 set -uo pipefail
@@ -144,6 +147,41 @@ if [ "$(json_get "$STATE" replan.active)" = "true" ]; then
     esac
     echo "replan_active=true replan_iteration=$(json_get "$STATE" replan.iteration) replan_resume_at=$REPLAN_AT"
     echo "detected_stage=replan"
+    exit 0
+fi
+
+# --- 變更流程（flow=lite）：沒有 plan／tasks／analyze，依 changes 判斷續跑點 ---
+if [ "$(json_get "$STATE" flow)" = "lite" ]; then
+    # 旗標在 commit 之前寫入，所以以 commit 訊息核對：approved 卻無登錄 commit、
+    # committed 卻無實作 commit＝中斷在旗標寫入與 commit 之間（訊息見 commit-conventions.md）
+    python3 - "$STATE" "$(basename "$FEATURE_DIR" | cut -d- -f1)" "$DIRTY" <<'PY'
+import sys, json, re, subprocess
+state, nnn, dirty = sys.argv[1], sys.argv[2], int(sys.argv[3])
+with open(state) as fh:
+    changes = json.load(fh).get("changes") or {}
+subjects = subprocess.run(["git", "log", "--format=%s"], capture_output=True,
+                          text=True).stdout.splitlines()
+def has(pattern):
+    return any(re.search(pattern, s) for s in subjects)
+nxt, step, open_n = "none", "none", 0
+for cid, f in changes.items():
+    c = re.escape(cid) + r"(?!\d)"
+    if f.get("approved") is not True:
+        st = "approve"
+    elif not has(r"登錄 .*" + c + r".*（" + nnn + r"）"):
+        st = "commit-registration"
+    elif f.get("committed") is not True:
+        st = "implement"
+    elif not has(r"（" + nnn + r", " + c + r"）"):
+        st = "commit-implementation"
+    else:
+        continue
+    open_n += 1
+    if nxt == "none":
+        nxt, step = cid, st
+print(f"flow=lite changes_total={len(changes)} changes_open={open_n} next_change={nxt} next_step={step}")
+print("detected_stage=" + ("change" if open_n or not changes or dirty else "done"))
+PY
     exit 0
 fi
 
