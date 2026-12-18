@@ -15,7 +15,7 @@
 │   ├── sdd-harness/         # 內含 agents/：該 skill 專用的六個 subagent（以 scripts/install.sh 安裝）
 │   ├── shallow-to-deep/
 │   ├── tech-mentor/
-│   └── tw-freeway-cms/      # 需 TDX 金鑰（環境變數或 .env）
+│   └── tw-freeway-cms/      # 需自備 tw-freeway-cms 服務（環境變數或對話中指定網址）
 └── LICENSE
 ```
 
@@ -31,7 +31,7 @@
 | [sdd-harness](skills/sdd-harness/) | 以 GitHub spec-kit 執行 SDD 全流程的 orchestrator：init → 憲章 → 規格 → 釐清 → 計畫 → 任務 → 一致性分析 → 實作，六個獨立 subagent 把關、每階段 commit、可續跑 |
 | [shallow-to-deep](skills/shallow-to-deep/) | 由淺入深的圖解指引：同主題先產白話大圖版、再產工程師分層版，合併成一份 HTML artifact |
 | [tech-mentor](skills/tech-mentor/) | 以資深工程師帶 junior 的視角，將技術主題整理成由概念到細節的分層 HTML 教學頁 |
-| [tw-freeway-cms](skills/tw-freeway-cms/) | 查詢國道 1／2／3／5 號指定路段（里程或交流道）的即時路況：腳本向 TDX 取得 CMS 看板訊息並分類定位，由 Agent 摘要 |
+| [tw-freeway-cms](skills/tw-freeway-cms/) | 查詢國道 1／2／3／5 號指定路段（里程或交流道）的即時路況：呼叫使用者指定的 tw-freeway-cms 服務取得已分類定位的 CMS 看板訊息，由 Agent 摘要 |
 
 ## 使用範例
 
